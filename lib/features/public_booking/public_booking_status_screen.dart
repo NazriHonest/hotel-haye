@@ -15,6 +15,7 @@ class PublicBookingStatusScreen extends StatefulWidget {
 
 class _PublicBookingStatusScreenState extends State<PublicBookingStatusScreen> {
   final reference = TextEditingController();
+  final phone = TextEditingController();
   bool loading = false;
   String? error;
   Map<String, dynamic>? booking;
@@ -22,6 +23,7 @@ class _PublicBookingStatusScreenState extends State<PublicBookingStatusScreen> {
   @override
   void dispose() {
     reference.dispose();
+    phone.dispose();
     super.dispose();
   }
 
@@ -35,7 +37,11 @@ class _PublicBookingStatusScreenState extends State<PublicBookingStatusScreen> {
     });
     try {
       booking = Map<String, dynamic>.from(
-        await widget.api.get('/public/bookings/$value') as Map,
+        await widget.api.get(
+              '/public/bookings/${Uri.encodeComponent(value)}',
+              query: {'phone': phone.text.trim()},
+            )
+            as Map,
       );
     } on ApiException catch (exception) {
       error = exception.message;
@@ -49,15 +55,34 @@ class _PublicBookingStatusScreenState extends State<PublicBookingStatusScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Booking Status')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+      backgroundColor: const Color(0xFFF5F7FB),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF2563B9),
+        foregroundColor: Colors.white,
+        title: const Text('Booking Status'),
+      ),
+      body: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: 20),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
+          children: [
           TextField(
             controller: reference,
             decoration: const InputDecoration(
               labelText: 'Booking Reference',
               prefixIcon: Icon(Icons.confirmation_number_outlined),
+            ),
+            onSubmitted: (_) => lookup(),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: phone,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(
+              labelText: 'Phone number',
+              helperText: 'Use the number entered when the booking was made',
+              prefixIcon: Icon(Icons.phone_outlined),
             ),
             onSubmitted: (_) => lookup(),
           ),
@@ -113,7 +138,8 @@ class _PublicBookingStatusScreenState extends State<PublicBookingStatusScreen> {
               ),
             ),
           ],
-        ],
+          ],
+        ),
       ),
     );
   }

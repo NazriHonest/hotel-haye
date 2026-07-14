@@ -25,13 +25,21 @@ class ApiPathToolsScreen extends StatefulWidget {
 class _ApiPathToolsScreenState extends State<ApiPathToolsScreen> {
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 12),
-        for (final tool in widget.tools) ApiToolCard(api: widget.api, tool: tool),
-      ],
+    final scheme = Theme.of(context).colorScheme;
+    final compact = MediaQuery.sizeOf(context).width < 600;
+    return ColoredBox(
+      color: const Color(0xFFF5F7F6),
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(compact ? 14 : 20, compact ? 16 : 24, compact ? 14 : 20, 48),
+        children: [
+          Text('Inspect service health and run advanced platform operations.', style: TextStyle(color: scheme.onSurfaceVariant)),
+          const SizedBox(height: 20),
+          for (final tool in widget.tools) ...[
+            ApiToolCard(api: widget.api, tool: tool),
+            const SizedBox(height: 10),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -134,7 +142,16 @@ class _ApiToolCardState extends State<ApiToolCard> {
     final tool = widget.tool;
     return Card(
       child: ExpansionTile(
-        leading: Icon(_iconFor(tool.method)),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+        leading: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.primaryContainer,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(_iconFor(tool.method), color: Theme.of(context).colorScheme.onPrimaryContainer),
+        ),
         title: Text(tool.label),
         subtitle: Text('${tool.method} ${tool.displayPath}'),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -271,7 +288,7 @@ const hotelApiTools = [
     path: '/employees/{item_id}/login-account',
     params: ['item_id'],
     sampleBody:
-        '{\n  "username": "employee1",\n  "email": "employee@example.com",\n  "password": "password123",\n  "hotel_role_id": null\n}',
+        '{\n  "username": "employee1",\n  "password": "password123",\n  "hotel_role_id": "role-id",\n  "is_active": true\n}',
   ),
   ApiTool(
     label: 'Reset Employee Password',
@@ -359,6 +376,6 @@ const hotelApiTools = [
     method: 'POST',
     path: '/hotel-rbac/users',
     sampleBody:
-        '{\n  "full_name": "Staff User",\n  "email": "staff@example.com",\n  "username": "staffuser",\n  "phone": null,\n  "password": "password123",\n  "hotel_role_id": "role-id"\n}',
+        '{\n  "full_name": "Staff User",\n  "email": "staff@example.com",\n  "username": "staffuser",\n  "phone": null,\n  "password": "password123",\n  "role_id": "role-id"\n}',
   ),
 ];

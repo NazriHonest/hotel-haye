@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
 import '../../shared/formatters.dart';
+import '../../shared/network_image_view.dart';
 import 'resource_config.dart';
 
 class ResourceScreen extends StatefulWidget {
@@ -87,6 +88,24 @@ class _ResourceScreenState extends State<ResourceScreen> {
   }
 
   Future<void> deleteRow(Map<String, dynamic> row) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this record?'),
+        content: const Text('This action cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
     try {
       await widget.api.delete(
         '${widget.config.path}/${row['id']}'.replaceAll('//', '/'),
@@ -123,26 +142,53 @@ class _ResourceScreenState extends State<ResourceScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.config.title),
-        actions: [
-          IconButton(
-            onPressed: load,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
-          ),
-          IconButton(
-            onPressed: widget.config.canCreate ? () => save(null) : null,
-            icon: const Icon(Icons.add),
-            tooltip: widget.config.createLabel ?? 'Create',
-          ),
-        ],
-      ),
-      body: Column(
+    final scheme = Theme.of(context).colorScheme;
+    final compact = MediaQuery.sizeOf(context).width < 600;
+    final horizontal = compact ? 14.0 : 20.0;
+    return ColoredBox(
+      color: const Color(0xFFF5F7F6),
+      child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: EdgeInsets.fromLTRB(horizontal, compact ? 14 : 22, horizontal, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        loading ? 'Loading records…' : '$total record${total == 1 ? '' : 's'}',
+                        style: TextStyle(color: scheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton.filledTonal(
+                  onPressed: loading ? null : load,
+                  icon: const Icon(Icons.refresh),
+                  tooltip: 'Refresh',
+                ),
+                if (widget.config.canCreate) ...[
+                  const SizedBox(width: 8),
+                  if (compact)
+                    IconButton.filled(
+                      onPressed: () => save(null),
+                      icon: const Icon(Icons.add),
+                      tooltip: widget.config.createLabel ?? 'Create',
+                    )
+                  else
+                    FilledButton.icon(
+                      onPressed: () => save(null),
+                      icon: const Icon(Icons.add),
+                      label: Text(widget.config.createLabel ?? 'Create'),
+                    ),
+                ],
+              ],
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(horizontal, 6, horizontal, 10),
             child: Row(
               children: [
                 if (widget.config.searchParam != null)
@@ -203,13 +249,30 @@ class _ResourceScreenState extends State<ResourceScreen> {
     }
     if (rows.isEmpty) return const Center(child: Text('No records found'));
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(
+        MediaQuery.sizeOf(context).width < 600 ? 14 : 20,
+        8,
+        MediaQuery.sizeOf(context).width < 600 ? 14 : 20,
+        48,
+      ),
       itemCount: rows.length,
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final row = rows[index];
+        final isPlatformHotel = widget.config.path == '/platform/hotels';
         return Card(
           child: ListTile(
+            contentPadding: const EdgeInsets.fromLTRB(18, 12, 10, 12),
+            leading: isPlatformHotel
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(9),
+                    child: SizedBox(
+                      width: 58,
+                      height: 58,
+                      child: NetworkImageView(url: row['public_image_url']?.toString()),
+                    ),
+                  )
+                : null,
             title: Text(
               row[widget.config.columns.first]?.toString() ?? '#${row['id']}',
             ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../auth/account_screen.dart';
 import '../platform/platform_summary_screen.dart';
+import '../platform/platform_admin_screens.dart';
 import '../platform/platform_tools_screen.dart';
 import '../public_booking/public_booking_screen.dart';
 import '../public_booking/public_map_search_screen.dart';
@@ -10,6 +11,7 @@ import '../resources/resource_config.dart';
 import '../resources/resource_screen.dart';
 import '../tools/api_path_tools_screen.dart';
 import 'hotel_settings_screen.dart';
+import 'hotel_admin_screens.dart';
 import 'reports_screen.dart';
 
 class AppDestination {
@@ -31,16 +33,50 @@ List<AppDestination> destinationsForRole({
         Icons.public_outlined,
         PlatformSummaryScreen(api: api),
       ),
-      for (final resource in platformResources)
-        AppDestination(
-          resource.title,
-          Icons.business_outlined,
-          ResourceScreen(api: api, config: resource),
-        ),
       AppDestination(
-        'Platform Tools',
-        Icons.construction_outlined,
-        PlatformToolsScreen(api: api),
+        'Platform Hotels',
+        Icons.apartment_outlined,
+        PlatformHotelsScreen(api: api),
+      ),
+      AppDestination(
+        'Users',
+        Icons.groups_outlined,
+        PlatformUsersScreen(api: api),
+      ),
+      AppDestination(
+        'Create Hotel Admin',
+        Icons.person_add_alt_1_outlined,
+        CreateHotelAdminScreen(api: api),
+      ),
+      AppDestination(
+        'Roles',
+        Icons.admin_panel_settings_outlined,
+        PlatformRolesScreen(api: api),
+      ),
+      AppDestination(
+        'Permissions',
+        Icons.key_outlined,
+        PlatformPermissionsScreen(api: api),
+      ),
+      AppDestination(
+        'Audit Logs',
+        Icons.history_outlined,
+        PlatformAuditLogsScreen(api: api),
+      ),
+      AppDestination(
+        'Reports',
+        Icons.insert_chart_outlined,
+        PlatformReportsScreen(api: api),
+      ),
+      const AppDestination(
+        'Platform Settings',
+        Icons.settings_outlined,
+        PlatformSettingsScreen(),
+      ),
+      AppDestination(
+        'Reset Password',
+        Icons.lock_reset_outlined,
+        ResetUserPasswordScreen(api: api),
       ),
       AppDestination(
         'API Tools',
@@ -50,16 +86,6 @@ List<AppDestination> destinationsForRole({
           title: 'Platform API Tools',
           tools: platformApiTools,
         ),
-      ),
-      AppDestination(
-        'Platform RBAC',
-        Icons.security_outlined,
-        ResourceScreen(api: api, config: rbacResources[2]),
-      ),
-      AppDestination(
-        'Platform Roles',
-        Icons.admin_panel_settings_outlined,
-        ResourceScreen(api: api, config: rbacResources[3]),
       ),
       const AppDestination(
         'Account',
@@ -75,23 +101,11 @@ List<AppDestination> destinationsForRole({
   final readOnlyRoom = role == 'staff' || role == 'receptionist';
   final readOnlyBooking = role == 'staff';
 
-  final roomResource = readOnlyRoom
-      ? readOnly(hotelResources[0])
-      : hotelResources[0];
-  final customerResource = canManageCustomers
-      ? hotelResources[1]
-      : readOnly(hotelResources[1]);
-  final bookingResource = readOnlyBooking
-      ? readOnly(hotelResources[2]).copyWith(actions: const [])
-      : canManageBookings
-      ? hotelResources[2]
-      : readOnly(hotelResources[2]).copyWith(actions: const []);
-
   return [
     AppDestination(
       'Dashboard',
       Icons.dashboard_outlined,
-      ReportsScreen(api: api, dashboardOnly: true),
+      HotelDashboardScreen(api: api),
     ),
     AppDestination(
       'Hotel Settings',
@@ -101,18 +115,18 @@ List<AppDestination> destinationsForRole({
     AppDestination(
       'Rooms',
       Icons.meeting_room_outlined,
-      ResourceScreen(api: api, config: roomResource),
+      HotelRoomsScreen(api: api, readOnly: readOnlyRoom),
     ),
     AppDestination(
       'Bookings',
       Icons.event_available_outlined,
-      ResourceScreen(api: api, config: bookingResource),
+      HotelBookingsScreen(api: api, readOnly: readOnlyBooking),
     ),
     if (role != 'staff')
       AppDestination(
-        'Customers',
+        'Guests',
         Icons.groups_outlined,
-        ResourceScreen(api: api, config: customerResource),
+        HotelGuestsScreen(api: api, readOnly: !canManageCustomers),
       ),
     if (canManageBookings)
       AppDestination(

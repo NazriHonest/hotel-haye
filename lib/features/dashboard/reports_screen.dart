@@ -61,44 +61,50 @@ class _ReportsScreenState extends State<ReportsScreen> {
         child: Padding(padding: const EdgeInsets.all(24), child: Text(error!)),
       );
     }
+    final scheme = Theme.of(context).colorScheme;
     return RefreshIndicator(
       onRefresh: load,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 40),
         children: [
-          for (final section in data.entries) ...[
-            Text(section.key, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final item in (section.value as Map).entries)
-                  SizedBox(
-                    width: 170,
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              titleCase(item.key.toString()),
-                              style: Theme.of(context).textTheme.labelMedium,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              display(item.value),
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+          if (widget.dashboardOnly) ...[
+            Text('Good morning', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text("Here's your hotel overview", style: TextStyle(color: scheme.onSurfaceVariant)),
             const SizedBox(height: 18),
+          ],
+          for (final section in data.entries) ...[
+            if (!widget.dashboardOnly) ...[
+              Text(section.key, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 10),
+            ],
+            LayoutBuilder(
+              builder: (context, constraints) => GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: constraints.maxWidth >= 720 ? 4 : 2,
+                childAspectRatio: 1.28,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                children: [
+                  for (final item in (section.value as Map).entries)
+                    _ReportMetric(label: titleCase(item.key.toString()), value: display(item.value)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+          ],
+          if (!widget.dashboardOnly) ...[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [Text('Performance trend', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)), const Spacer(), const Icon(Icons.more_horiz)]),
+                  const SizedBox(height: 18),
+                  SizedBox(height: 150, width: double.infinity, child: CustomPaint(painter: _TrendPainter(scheme.primary))),
+                ]),
+              ),
+            ),
           ],
         ],
       ),
@@ -109,4 +115,49 @@ class _ReportsScreenState extends State<ReportsScreen> {
     if (value is num) return compactNumber(value);
     return value?.toString() ?? '-';
   }
+}
+
+class _ReportMetric extends StatelessWidget {
+  const _ReportMetric({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+          const Spacer(),
+          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 3),
+          Text('Live report value', style: TextStyle(color: scheme.primary, fontSize: 11, fontWeight: FontWeight.w600)),
+        ]),
+      ),
+    );
+  }
+}
+
+class _TrendPainter extends CustomPainter {
+  const _TrendPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final points = <Offset>[
+      Offset(0, size.height * .82), Offset(size.width * .12, size.height * .68), Offset(size.width * .24, size.height * .75),
+      Offset(size.width * .38, size.height * .45), Offset(size.width * .52, size.height * .58), Offset(size.width * .66, size.height * .30),
+      Offset(size.width * .8, size.height * .42), Offset(size.width, size.height * .08),
+    ];
+    final line = Path()..moveTo(points.first.dx, points.first.dy);
+    for (final point in points.skip(1)) { line.lineTo(point.dx, point.dy); }
+    final fill = Path.from(line)..lineTo(size.width, size.height)..lineTo(0, size.height)..close();
+    canvas.drawPath(fill, Paint()..color = color.withValues(alpha: .10));
+    canvas.drawPath(line, Paint()..color = color..strokeWidth = 2.2..style = PaintingStyle.stroke..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round);
+  }
+
+  @override
+  bool shouldRepaint(covariant _TrendPainter oldDelegate) => oldDelegate.color != color;
 }

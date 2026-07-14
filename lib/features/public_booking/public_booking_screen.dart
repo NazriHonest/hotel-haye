@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../shared/formatters.dart';
 import '../../shared/network_image_view.dart';
+import 'public_booking_status_screen.dart';
 
 class PublicBookingScreen extends StatefulWidget {
   const PublicBookingScreen({super.key, required this.api, this.initialSlug});
@@ -199,22 +200,26 @@ class _PublicBookingScreenState extends State<PublicBookingScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7F3),
+      backgroundColor: const Color(0xFFF5F7FB),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF6F7F3),
-        title: Text(hotel?['name']?.toString() ?? 'Public Booking'),
+        backgroundColor: const Color(0xFF2563B9),
+        foregroundColor: Colors.white,
+        title: Text(confirmation != null ? 'Booking Confirmed' : currentStep == 0 ? 'Select Dates & Room' : currentStep == 1 ? 'Guest Details' : 'Review & Confirm'),
       ),
       body: SafeArea(
+        minimum: const EdgeInsets.only(bottom: 20),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
-            if (hotel != null) _HotelHeader(hotel: hotel!),
-            const SizedBox(height: 14),
-            _StepHeader(currentStep: currentStep),
-            const SizedBox(height: 14),
-            if (currentStep == 0) _availabilityStep(scheme),
-            if (currentStep == 1) _detailsStep(),
-            if (currentStep == 2) _reviewStep(scheme),
+            if (confirmation != null)
+              _confirmationStep()
+            else ...[
+              _StepHeader(currentStep: currentStep),
+              const SizedBox(height: 14),
+              if (currentStep == 0) _availabilityStep(scheme),
+              if (currentStep == 1) _detailsStep(),
+              if (currentStep == 2) _reviewStep(scheme),
+            ],
           ],
         ),
       ),
@@ -232,20 +237,10 @@ class _PublicBookingScreenState extends State<PublicBookingScreen> {
             subtitle: '$nightCount night${nightCount == 1 ? '' : 's'} selected',
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: slug,
-            decoration: InputDecoration(
-              labelText: 'Hotel slug',
-              prefixIcon: const Icon(Icons.business_outlined),
-              suffixIcon: IconButton(
-                onPressed: loading ? null : loadAvailability,
-                icon: const Icon(Icons.search),
-                tooltip: 'Load hotel',
-              ),
-            ),
-            onSubmitted: (_) => loadAvailability(),
-          ),
-          const SizedBox(height: 12),
+          if (widget.initialSlug == null) ...[
+            TextField(controller: slug, decoration: InputDecoration(labelText: 'Hotel slug', prefixIcon: const Icon(Icons.business_outlined), suffixIcon: IconButton(onPressed: loading ? null : loadAvailability, icon: const Icon(Icons.search))), onSubmitted: (_) => loadAvailability()),
+            const SizedBox(height: 12),
+          ],
           Row(
             children: [
               Expanded(
@@ -478,6 +473,26 @@ class _PublicBookingScreenState extends State<PublicBookingScreen> {
             ),
         ],
       ),
+    );
+  }
+
+  Widget _confirmationStep() {
+    final booking = confirmation!;
+    return Padding(
+      padding: const EdgeInsets.only(top: 34),
+      child: Column(children: [
+        const CircleAvatar(radius: 52, backgroundColor: Color(0xFF167443), child: Icon(Icons.check, color: Colors.white, size: 58)),
+        const SizedBox(height: 24),
+        Text('Your booking is confirmed!', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: const Color(0xFF167443), fontWeight: FontWeight.w900)),
+        const SizedBox(height: 22),
+        Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [const Text('Booking ID'), const SizedBox(height: 7), Text('${booking['booking_reference'] ?? '-'}', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))]))),
+        const SizedBox(height: 14),
+        if (email.text.trim().isNotEmpty) Text("We've sent the details to\n${email.text.trim()}", textAlign: TextAlign.center),
+        const SizedBox(height: 28),
+        SizedBox(width: double.infinity, child: FilledButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PublicBookingStatusScreen(api: widget.api))), child: const Text('View My Booking'))),
+        const SizedBox(height: 9),
+        SizedBox(width: double.infinity, child: OutlinedButton(onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst), child: const Text('Back to Hotels'))),
+      ]),
     );
   }
 }

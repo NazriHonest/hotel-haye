@@ -26,6 +26,7 @@ class _PublicMapSearchScreenState extends State<PublicMapSearchScreen> {
   double centerLat = 2.0469;
   double centerLon = 45.3182;
   int zoom = 12;
+  int zoomAtScaleStart = 12;
   List<Map<String, dynamic>> hotels = [];
   Map<String, dynamic>? selectedHotel;
 
@@ -115,18 +116,30 @@ class _PublicMapSearchScreenState extends State<PublicMapSearchScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Map Search')),
+      backgroundColor: const Color(0xFFF5F7FB),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF2563B9),
+        foregroundColor: Colors.white,
+        title: const Text('Hotels on map'),
+        actions: [
+          IconButton(
+            onPressed: loading ? null : loadHotels,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh hotels',
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
             child: Row(
               children: [
                 Expanded(
                   child: TextField(
                     controller: search,
                     decoration: const InputDecoration(
-                      labelText: 'Search place or district',
+                      hintText: 'Search place or district',
                       prefixIcon: Icon(Icons.map_outlined),
                     ),
                     onSubmitted: (_) => searchPlace(),
@@ -154,8 +167,29 @@ class _PublicMapSearchScreenState extends State<PublicMapSearchScreen> {
                 : LayoutBuilder(
                     builder: (context, constraints) {
                       final selected = selectedHotel;
-                      return Stack(
-                        children: [
+                      return GestureDetector(
+                        behavior: HitTestBehavior.translucent,
+                        onScaleStart: (_) => zoomAtScaleStart = zoom,
+                        onScaleUpdate: (details) {
+                          final delta = details.pointerCount >= 2
+                              ? (math.log(details.scale) / math.ln2).round()
+                              : 0;
+                          final nextZoom = (zoomAtScaleStart + delta).clamp(2, 17).toInt();
+                          final projected = _project(centerLat, centerLon, nextZoom);
+                          final nextCenter = _unproject(
+                            projected.dx - details.focalPointDelta.dx,
+                            projected.dy - details.focalPointDelta.dy,
+                            nextZoom,
+                          );
+                          setState(() {
+                            zoom = nextZoom;
+                            centerLat = nextCenter.dx;
+                            centerLon = nextCenter.dy;
+                            selectedHotel = null;
+                          });
+                        },
+                        child: Stack(
+                          children: [
                           Positioned.fill(
                             child: GestureDetector(
                               behavior: HitTestBehavior.translucent,
@@ -210,7 +244,7 @@ class _PublicMapSearchScreenState extends State<PublicMapSearchScreen> {
                                   icon: Icons.add,
                                   onTap: () => setState(
                                     () =>
-                                        zoom = (zoom + 1).clamp(2, 18).toInt(),
+                                        zoom = (zoom + 1).clamp(2, 17).toInt(),
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -224,17 +258,20 @@ class _PublicMapSearchScreenState extends State<PublicMapSearchScreen> {
                               ],
                             ),
                           ),
-                        ],
+                          ],
+                        ),
                       );
                     },
                   ),
           ),
-          SizedBox(
-            height: 204,
-            child: sortedHotels.isEmpty
+          Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 16),
+            child: SizedBox(
+              height: 190,
+              child: sortedHotels.isEmpty
                 ? const Center(child: Text('No hotels with map coordinates.'))
                 : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 50),
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 20),
                     scrollDirection: Axis.horizontal,
                     itemCount: sortedHotels.length,
                     separatorBuilder: (_, _) => const SizedBox(width: 10),
@@ -253,6 +290,7 @@ class _PublicMapSearchScreenState extends State<PublicMapSearchScreen> {
                       );
                     },
                   ),
+            ),
           ),
         ],
       ),
@@ -318,11 +356,15 @@ class _OsmTiles extends StatelessWidget {
                 top: height / 2 + (y - centerTileY) * 256,
                 width: 256,
                 height: 256,
-                child: Image.network(
-                  'https://tile.openstreetmap.org/${zoom}/${x.mod(maxTile)}/${y.clamp(0, maxTile - 1)}.png',
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) =>
-                      const ColoredBox(color: Color(0xFFD1D5DB)),
+                child: ColoredBox(
+                  color: const Color(0xFFDDE3E8),
+                  child: Image.network(
+                    'https://tile.openstreetmap.org/${zoom}/${x.mod(maxTile)}/${y.clamp(0, maxTile - 1)}.png',
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                    errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFFD1D5DB)),
+                    loadingBuilder: (context, child, progress) => progress == null ? child : const ColoredBox(color: Color(0xFFDDE3E8)),
+                  ),
                 ),
               ),
         ],
@@ -620,6 +662,16 @@ Offset _project(double lat, double lon, int zoom) {
   final y =
       (0.5 - math.log((1 + sinLat) / (1 - sinLat)) / (4 * math.pi)) * scale;
   return Offset(x, y);
+}
+
+/// Returns latitude in [dx] and longitude in [dy] for a Web Mercator point.
+Offset _unproject(double x, double y, int zoom) {
+  final scale = 256.0 * (1 << zoom);
+  final lon = x / scale * 360 - 180;
+  final mercator = math.pi * (1 - 2 * y / scale);
+  final sinhMercator = (math.exp(mercator) - math.exp(-mercator)) / 2;
+  final lat = math.atan(sinhMercator) * 180 / math.pi;
+  return Offset(lat.clamp(-85.0511, 85.0511), ((lon + 180) % 360 + 360) % 360 - 180);
 }
 
 double _distanceKm(double lat1, double lon1, double lat2, double lon2) {

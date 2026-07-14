@@ -46,40 +46,59 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(sessionControllerProvider).currentUser ?? {};
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
+    final scheme = Theme.of(context).colorScheme;
+    final compact = MediaQuery.sizeOf(context).width < 600;
+    return ColoredBox(
+      color: const Color(0xFFF5F7F6),
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(compact ? 14 : 20, compact ? 16 : 24, compact ? 14 : 20, 48),
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(compact ? 16 : 22),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  user['full_name']?.toString() ?? 'Account',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                Text(user['email']?.toString() ?? ''),
-                Text('Role: ${user['role'] ?? '-'}'),
-                Text('Hotel ID: ${user['hotel_id'] ?? '-'}'),
+                Row(children: [
+                  CircleAvatar(radius: 27, backgroundColor: scheme.primaryContainer, child: Icon(Icons.person_outline, color: scheme.onPrimaryContainer)),
+                  const SizedBox(width: 14),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(user['full_name']?.toString() ?? 'Account', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                    Text(user['email']?.toString() ?? '', style: TextStyle(color: scheme.onSurfaceVariant)),
+                  ])),
+                ]),
+                const Divider(height: 28),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  Chip(avatar: const Icon(Icons.shield_outlined, size: 17), label: Text('Role: ${user['role'] ?? 'Platform admin'}')),
+                  if (user['hotel_id'] != null) Chip(avatar: const Icon(Icons.apartment_outlined, size: 17), label: Text('Hotel: ${user['hotel_id']}')),
+                ]),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
+        Text('Security', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        Text('Update the password used to access your account.', style: TextStyle(color: scheme.onSurfaceVariant)),
+        const SizedBox(height: 14),
         TextField(
           controller: currentPassword,
           obscureText: true,
-          decoration: const InputDecoration(labelText: 'Current Password'),
+          decoration: const InputDecoration(labelText: 'Current password', prefixIcon: Icon(Icons.lock_outline)),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         TextField(
           controller: newPassword,
           obscureText: true,
-          decoration: const InputDecoration(labelText: 'New Password'),
+          decoration: const InputDecoration(labelText: 'New password', prefixIcon: Icon(Icons.password_outlined)),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 18),
         FilledButton.icon(
           onPressed: loading ? null : changePassword,
           icon: const Icon(Icons.password_outlined),
@@ -94,7 +113,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             ),
           ),
         ],
-      ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

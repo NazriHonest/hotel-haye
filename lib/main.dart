@@ -18,34 +18,18 @@ class HotelManagerApp extends ConsumerWidget {
     final session = ref.watch(sessionControllerProvider);
     final showingAdminLogin = ref.watch(adminLoginVisibleProvider);
     final api = ref.watch(apiClientProvider);
+    final publicTheme = _theme(const Color(0xFF2563B9));
 
     return MaterialApp(
       title: 'Hotel Haye',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF166534),
-          brightness: Brightness.light,
-        ),
-        useMaterial3: true,
-        inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(),
-          filled: true,
-          fillColor: Color(0xFFF8FAFC),
-        ),
-        cardTheme: const CardThemeData(
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(8)),
-            side: BorderSide(color: Color(0xFFE2E8F0)),
-          ),
-        ),
-      ),
+      theme: _theme(const Color(0xFF166534)),
       home: switch ((session.isRestoring, session.isAuthenticated)) {
         (true, _) => const _StartupScreen(),
         (false, true) => const HomeShell(),
-        (false, false) =>
-          showingAdminLogin
+        (false, false) => Theme(
+          data: publicTheme,
+          child: showingAdminLogin
               ? LoginScreen(
                   onBack: () =>
                       ref.read(adminLoginVisibleProvider.notifier).state =
@@ -56,8 +40,52 @@ class HotelManagerApp extends ConsumerWidget {
                   onAdminLogin: () =>
                       ref.read(adminLoginVisibleProvider.notifier).state = true,
                 ),
+        ),
       },
     );
+  }
+
+  ThemeData _theme(Color seed) {
+    return ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: seed),
+        useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFFF5F7F6),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 1,
+        ),
+        inputDecorationTheme: const InputDecorationTheme(
+          border: OutlineInputBorder(),
+          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          filled: true,
+          fillColor: Color(0xFFF8FAFC),
+        ),
+        cardTheme: const CardThemeData(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+            side: BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        ),
+      );
   }
 }
 

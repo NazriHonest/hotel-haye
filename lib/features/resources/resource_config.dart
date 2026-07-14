@@ -211,6 +211,7 @@ final hotelResources = <ResourceConfig>[
   ResourceConfig(
     title: 'Bookings',
     path: '/bookings',
+    searchParam: 'search',
     filterParam: 'status',
     filterOptions: bookingStatuses,
     columns: [
@@ -247,7 +248,6 @@ final hotelResources = <ResourceConfig>[
         method: 'POST',
       ),
     ],
-    canDelete: false,
     fields: const [
       FieldConfig(
         name: 'customer_id',
@@ -299,6 +299,9 @@ final hotelResources = <ResourceConfig>[
   ResourceConfig(
     title: 'Payments',
     path: '/payments',
+    searchParam: 'search',
+    filterParam: 'payment_method',
+    filterOptions: paymentMethods,
     columns: ['booking_id', 'amount', 'payment_method', 'paid_at'],
     canEdit: false,
     canDelete: false,
@@ -331,11 +334,10 @@ final hotelResources = <ResourceConfig>[
   ResourceConfig(
     title: 'Employees',
     path: '/employees',
-    searchParam: 'search',
     columns: ['full_name', 'position', 'department', 'salary_amount', 'status'],
     fields: const [
       FieldConfig(name: 'full_name', label: 'Full Name', required: true),
-      FieldConfig(name: 'phone', label: 'Phone'),
+      FieldConfig(name: 'phone', label: 'Phone', required: true),
       FieldConfig(name: 'email', label: 'Email'),
       FieldConfig(name: 'position', label: 'Position', required: true),
       FieldConfig(name: 'department', label: 'Department'),
@@ -371,7 +373,6 @@ final hotelResources = <ResourceConfig>[
         method: 'POST',
       ),
     ],
-    canDelete: false,
     fields: const [
       FieldConfig(
         name: 'employee_id',
@@ -410,7 +411,6 @@ final hotelResources = <ResourceConfig>[
   ResourceConfig(
     title: 'Expenses',
     path: '/expenses',
-    filterParam: 'category',
     columns: ['title', 'category', 'amount', 'expense_date', 'payment_method'],
     fields: const [
       FieldConfig(name: 'title', label: 'Title', required: true),
